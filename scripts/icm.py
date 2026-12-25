@@ -208,6 +208,7 @@ def utc_now() -> str:
     return datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
 
 
+# Stage report iterations are one-based in both the run manifest and file paths.
 def artifact_path(run_id: str, stage: str, iteration: int) -> str:
     return f"{RUNS_DIR.as_posix()}/{run_id}/stages/{stage}-{iteration:02d}.md"
 
