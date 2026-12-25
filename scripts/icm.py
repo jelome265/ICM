@@ -589,7 +589,7 @@ def validate_manifest(root: Path, run_id: str, config: dict[str, Any]) -> list[s
             break
         relative = event.get("artifact")
         digest = event.get("artifact_sha256")
-        stage_iteration = sum(1 for prior in events[:index] if isinstance(prior, dict) and prior.get("stage") == stage)
+        stage_iteration = sum(1 for prior in events[:index] if isinstance(prior, dict) and prior.get("stage") == stage) + 1
         expected_relative = artifact_path(run_id, stage, stage_iteration)
         if relative != expected_relative:
             errors.append(f"event {index} artifact path does not match its stage iteration; expected {expected_relative}")
