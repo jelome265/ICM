@@ -1,0 +1,33 @@
+name: Change proposal
+description: Propose a change to scope, requirements, architecture, or ICM policy.
+title: "[Change]: "
+labels: ["change-proposal"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or opportunity
+      description: What needs to change, and why?
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected outcome
+      description: What measurable or observable result is expected?
+    validations:
+      required: true
+  - type: textarea
+    id: impact
+    attributes:
+      label: Impact and risks
+      description: Requirements, architecture, security, operations, and compatibility affected.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence or references
+      description: Link supporting evidence, user feedback, requirements, or ADRs.
+    validations:
+      required: false

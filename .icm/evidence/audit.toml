@@ -1,0 +1,10 @@
+schema_version = 1
+
+[audit]
+status = "not_started"
+candidate_sha = ""
+reviewer = ""
+independent = false
+scope = ""
+open_findings = 0
+findings = []
