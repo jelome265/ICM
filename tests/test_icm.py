@@ -78,6 +78,33 @@ class ICMTemplateTests(unittest.TestCase):
             self.assertEqual(manifest["events"][-1]["stage"], "09-deliver")
             self.assertEqual(sum(e["stage"] == "06-audit" for e in manifest["events"]), 2)
 
+    def test_audit_rejects_any_declared_implementation_contributor(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            repo = Path(temporary)
+            self._seed_repo(repo)
+            self._git(repo, "init", "-b", "main")
+            self._git(repo, "config", "user.name", "ICM Test")
+            self._git(repo, "config", "user.email", "icm-test@example.invalid")
+            self._git(repo, "add", ".")
+            self._git(repo, "commit", "-m", "initial ICM baseline")
+            self._run(repo, "init", "--run-id", "contributors-test", "--title", "Check all implementers", "--actor-login", "requester")
+            self._git(repo, "add", ".icm/runs")
+            self._git(repo, "commit", "-m", "initialize run")
+            for actor in ("requester", "researcher", "investigator", "planner"):
+                self._complete_current(repo, actor=actor, actor_kind="agent", run_id="contributors-test")
+            self._complete_current(
+                repo, actor="builder", actor_kind="agent", run_id="contributors-test",
+                extra=("--implementation-contributor", "second-builder"),
+            )
+            report = json.loads((repo / ".icm/runs/contributors-test/run.json").read_text())
+            implementation_event = next(event for event in report["events"] if event["stage"] == "05-implement")
+            self.assertEqual(implementation_event["implementation_contributors"], ["builder", "second-builder"])
+            with self.assertRaises(subprocess.CalledProcessError):
+                self._complete_current(
+                    repo, actor="second-builder", actor_kind="human", run_id="contributors-test",
+                    extra=("--audit-outcome", "pass"),
+                )
+
     def test_audit_rejects_implementer_and_candidate_drift(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             repo = Path(temporary)

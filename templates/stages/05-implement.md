@@ -7,6 +7,13 @@
 
 Summarize changed behavior and paths/components. Identify additions, removals and externally visible contract changes.
 
+## Implementation contributors
+
+<!-- TODO: Replace this marker with evidence or an explicit reasoned disposition. -->
+
+
+List every human or agent that materially changed the candidate, including work performed in shared branches or pair sessions. The Stage 05 actor is included automatically; pass each additional login with a repeated `--implementation-contributor LOGIN` option when completing this stage. This list is used to prevent an implementation contributor from acting as the independent auditor.
+
 ## Plan conformance
 
 <!-- TODO: Replace this marker with evidence or an explicit reasoned disposition. -->

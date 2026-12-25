@@ -46,7 +46,7 @@ python3 scripts/icm.py complete \
   --actor-kind agent
 ```
 
-The CLI records a SHA-256 digest and Git revision for the committed report, updates the run manifest, and creates the next stage report. Commit those generated changes before moving to the next stage. Stage-specific decisions are explicit:
+The CLI records a SHA-256 digest and Git revision for the committed report, updates the run manifest, and creates the next stage report. Commit those generated changes before moving to the next stage. When completing Stage 05, identify every additional human or agent who materially changed the implementation with a repeated `--implementation-contributor LOGIN` option; the Stage 05 actor is included automatically. Repeat this option during Stage 07 when remediation adds other implementation contributors. Stage 06 rejects any declared implementation contributor as auditor. Stage-specific decisions are explicit:
 
 ```bash
 # Stage 06 — independent human auditor; must differ from implementation actors

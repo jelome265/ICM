@@ -62,7 +62,7 @@ REQUIRED_HEADINGS: dict[str, tuple[str, ...]] = {
         "Rollout and recovery", "Owner decision",
     ),
     "05-implement": (
-        "Delivered changes", "Plan conformance", "Commands and test evidence",
+        "Delivered changes", "Implementation contributors", "Plan conformance", "Commands and test evidence",
         "Dependencies and supply chain", "Known limitations",
     ),
     "06-audit": (
@@ -380,6 +380,18 @@ def command_complete(args: argparse.Namespace) -> int:
         fail("actor login must be a valid GitHub-style login or a short local identifier")
     if args.actor_kind not in ("human", "agent", "automation"):
         fail("actor kind must be human, agent or automation")
+    implementation_changed_here = stage == "05-implement" or (
+        stage == "07-remediate" and args.implementation_changed == "yes"
+    )
+    if args.implementation_contributor and not implementation_changed_here:
+        fail("--implementation-contributor is only valid for Stage 05 or code-changing Stage 07 remediation")
+    implementation_contributors: list[str] = []
+    if implementation_changed_here:
+        for login in [args.actor_login, *(args.implementation_contributor or [])]:
+            if not LOGIN_RE.fullmatch(login):
+                fail(f"invalid implementation contributor login: {login!r}")
+            if login.casefold() not in {item.casefold() for item in implementation_contributors}:
+                implementation_contributors.append(login)
     if args.audit_outcome is not None and stage != "06-audit":
         fail("--audit-outcome is only valid for 06-audit")
     if args.implementation_changed is not None and stage != "07-remediate":
@@ -411,12 +423,13 @@ def command_complete(args: argparse.Namespace) -> int:
         if recorded_result != args.result:
             fail("--result does not match the machine-readable decision in the verification report")
 
-    implementation_actors = {
-        event["actor"]["login"].casefold()
-        for event in data["events"]
-        if event.get("stage") == "05-implement"
-        or (event.get("stage") == "07-remediate" and event.get("implementation_changed") is True)
-    }
+    implementation_actors: set[str] = set()
+    for prior_event in data["events"]:
+        if prior_event.get("stage") == "05-implement" or (
+            prior_event.get("stage") == "07-remediate" and prior_event.get("implementation_changed") is True
+        ):
+            declared = prior_event.get("implementation_contributors") or [prior_event["actor"]["login"]]
+            implementation_actors.update(login.casefold() for login in declared if isinstance(login, str))
     if stage == "06-audit":
         if args.actor_kind != "human":
             fail("Stage 06 must be performed by a human reviewer")
@@ -453,6 +466,8 @@ def command_complete(args: argparse.Namespace) -> int:
         "completed_at": utc_now(),
         "candidate_sha": candidate_sha,
     }
+    if implementation_changed_here:
+        event["implementation_contributors"] = implementation_contributors
     if stage == "06-audit":
         event["outcome"] = args.audit_outcome
     if stage == "07-remediate":
@@ -558,8 +573,19 @@ def validate_manifest(root: Path, run_id: str, config: dict[str, Any]) -> list[s
             errors.append(f"event {index} revision is not an ancestor of current HEAD")
             break
         if stage == "05-implement":
+            contributors = event.get("implementation_contributors")
+            if not isinstance(contributors, list) or not contributors:
+                errors.append(f"event {index} must record every implementation contributor")
+                break
+            normalized = [item.casefold() for item in contributors if isinstance(item, str) and LOGIN_RE.fullmatch(item)]
+            if len(normalized) != len(contributors) or len(set(normalized)) != len(normalized):
+                errors.append(f"event {index} has invalid or duplicate implementation contributor logins")
+                break
+            if actor["login"].casefold() not in normalized:
+                errors.append(f"event {index} implementation contributors must include the Stage 05 actor")
+                break
             candidate_sha = revision
-            implementation_actors.add(actor["login"].casefold())
+            implementation_actors.update(normalized)
         elif stage == "07-remediate":
             previous_candidate = candidate_sha
             if event.get("implementation_changed") is True:
@@ -572,10 +598,23 @@ def validate_manifest(root: Path, run_id: str, config: dict[str, Any]) -> list[s
                 if not implementation_paths:
                     errors.append(f"event {index} claims implementation changed but records no non-run path change")
                     break
+                contributors = event.get("implementation_contributors")
+                if not isinstance(contributors, list) or not contributors:
+                    errors.append(f"event {index} must record every remediation implementation contributor")
+                    break
+                normalized = [item.casefold() for item in contributors if isinstance(item, str) and LOGIN_RE.fullmatch(item)]
+                if len(normalized) != len(contributors) or len(set(normalized)) != len(normalized):
+                    errors.append(f"event {index} has invalid or duplicate remediation contributor logins")
+                    break
+                if actor["login"].casefold() not in normalized:
+                    errors.append(f"event {index} remediation contributors must include the Stage 07 actor")
+                    break
                 candidate_sha = revision
-                implementation_actors.add(actor["login"].casefold())
+                implementation_actors.update(normalized)
             elif event.get("implementation_changed") is False:
-                pass
+                if event.get("implementation_contributors") not in (None, []):
+                    errors.append(f"event {index} cannot declare implementation contributors when no implementation changed")
+                    break
             else:
                 errors.append(f"event {index} must state whether implementation changed")
                 break
@@ -741,6 +780,10 @@ def build_parser() -> argparse.ArgumentParser:
     complete.add_argument("--actor-kind", choices=("human", "agent", "automation"), default="agent")
     complete.add_argument("--audit-outcome", choices=("pass", "findings"))
     complete.add_argument("--implementation-changed", choices=("yes", "no"))
+    complete.add_argument(
+        "--implementation-contributor", action="append",
+        help="additional human/agent login that materially changed the candidate; repeat for each contributor",
+    )
     complete.add_argument("--result", choices=("pass", "fail"))
     complete.set_defaults(func=command_complete)
 
