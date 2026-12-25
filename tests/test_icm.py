@@ -177,7 +177,7 @@ class ICMTemplateTests(unittest.TestCase):
             decision = extra[extra.index("--implementation-changed") + 1]
         elif "--result" in extra:
             decision = extra[extra.index("--result") + 1]
-        self._fill_report(report, decision:decision)
+        self._fill_report(report, decision=decision)
         self._git(repo, "add", ".icm/runs")
         self._git(repo, "commit", "-m", f"prepare {report.name}")
         args = ["complete", "--run-id", run_id, "--actor-login", actor, "--actor-kind", actor_kind]
