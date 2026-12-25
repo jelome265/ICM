@@ -67,7 +67,10 @@ class ICMTemplateTests(unittest.TestCase):
             self._complete_current(repo, actor="verifier", actor_kind="human", extra=("--result", "pass"))
             self._complete_current(repo, actor="owner", actor_kind="human")
 
-            result = self._run(repo, "validate", "--run-id", "lifecycle-test")
+            try:
+                result = self._run(repo, "validate", "--run-id", "lifecycle-test")
+            except subprocess.CalledProcessError as exc:
+                self.fail(f"completed lifecycle failed validation: {exc.stderr or exc.stdout or exc}")
             self.assertIn("ready_for_integration", result.stdout)
             manifest = json.loads((repo / ".icm/runs/lifecycle-test/run.json").read_text())
             self.assertEqual(manifest["status"], "ready_for_integration")
@@ -174,7 +177,7 @@ class ICMTemplateTests(unittest.TestCase):
             decision = extra[extra.index("--implementation-changed") + 1]
         elif "--result" in extra:
             decision = extra[extra.index("--result") + 1]
-        self._fill_report(report, decision=decision)
+        self._fill_report(report, decision:decision)
         self._git(repo, "add", ".icm/runs")
         self._git(repo, "commit", "-m", f"prepare {report.name}")
         args = ["complete", "--run-id", run_id, "--actor-login", actor, "--actor-kind", actor_kind]
