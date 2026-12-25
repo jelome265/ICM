@@ -1,0 +1,17 @@
+# Local Python artifacts
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Local tooling and environment
+.venv/
+venv/
+.env
+.env.*
+!.env.example
+
+# OS/editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
