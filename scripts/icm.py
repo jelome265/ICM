@@ -148,8 +148,9 @@ def run_directory(root: Path, run_id: str) -> Path:
     if not RUN_ID_RE.fullmatch(run_id):
         fail("run ID must be a lowercase slug (1–63 characters; letters, digits and hyphens)")
     directory = root / RUNS_DIR / run_id
-    if directory.is_symlink():
-        fail("run directory must not be a symbolic link")
+    for component in (root / ".icm", root / RUNS_DIR, directory):
+        if component.is_symlink():
+            fail(f"run directory path must not contain symbolic links: {component.relative_to(root)}")
     return directory
 
 
@@ -163,7 +164,7 @@ def safe_run_file(root: Path, run_id: str, relative: str) -> Path:
         path.relative_to(directory)
     except ValueError:
         fail(f"artifact must remain inside the run directory: {relative}")
-    current = root / RUNS_DIR / run_id
+    current = root
     for part in candidate.parts:
         current = current / part
         if current.is_symlink():
@@ -654,9 +655,12 @@ def validate_manifest(root: Path, run_id: str, config: dict[str, Any]) -> list[s
     if data.get("candidate_sha") != candidate_sha:
         errors.append("manifest candidate_sha does not match the event history")
     if expected_stage is None:
-        if not events or events[-1].get("stage") != "09-deliver":
+        if not events or not isinstance(events[-1], dict) or events[-1].get("stage") != "09-deliver":
             errors.append("ready_for_integration requires a completed delivery stage")
-        if not any(e.get("stage") == "08-verify" and e.get("outcome") == "pass" for e in events):
+        if not any(
+            isinstance(event, dict) and event.get("stage") == "08-verify" and event.get("outcome") == "pass"
+            for event in events
+        ):
             errors.append("delivery requires a passing verification event")
     if candidate_sha:
         try:
