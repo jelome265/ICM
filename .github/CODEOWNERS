@@ -1,9 +1,0 @@
-# Replace these comments with real GitHub usernames or teams before enforcing CODEOWNERS.
-# Example:
-# /.icm/ @YOUR_GITHUB_USERNAME
-# /scripts/ @YOUR_GITHUB_USERNAME
-# /tests/ @YOUR_GITHUB_USERNAME
-# /.github/workflows/ @YOUR_GITHUB_USERNAME
-# /AGENTS.md @YOUR_GITHUB_USERNAME
-#
-# This starter is intentionally non-enforcing until the owner configures actual reviewers.

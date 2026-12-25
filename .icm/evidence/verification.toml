@@ -1,9 +1,0 @@
-schema_version = 1
-
-[verification]
-status = "not_started"
-candidate_sha = ""
-completed_by = ""
-commands = []
-results = []
-failed_checks = []

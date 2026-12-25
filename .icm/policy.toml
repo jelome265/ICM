@@ -1,6 +1,0 @@
-schema_version = 1
-
-[policy]
-metadata_only_paths = [".icm/**"]
-require_independent_audit = true
-minimum_non_author_approvals = 1

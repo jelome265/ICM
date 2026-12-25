@@ -1,9 +1,0 @@
-schema_version = 1
-
-[project]
-id = "replace-me"
-name = "Replace with your project name"
-owner = "YOUR_GITHUB_USERNAME"
-repository = "OWNER/REPOSITORY"
-default_branch = "main"
-active_phase = "00"
